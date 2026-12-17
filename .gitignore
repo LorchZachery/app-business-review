@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+/dist/
+*.zip
+# Keep the fixture apps even if a global gitignore excludes .venv/ or Pods/
+!tests/fixtures/**
