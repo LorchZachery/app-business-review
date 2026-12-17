@@ -2,6 +2,8 @@
 
 **Is my app ready to launch?** This free, open-source agent skill reads your app's real code and config and gives you one ranked report: legal and privacy risks, App Store and Google Play rejection risks, the business setup you still need (LLC, D-U-N-S, developer accounts), and what hosting will cost per user. It drafts your **App Store privacy label**, **PrivacyInfo.xcprivacy** entries and **Google Play Data safety** answers from what your code actually does, and checks that your privacy policy says the same thing. Every finding points to a `file:line` or a URL. Works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that support skills.
 
+**[App launch checklist guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/app-business-review)**
+
 ## Questions it answers
 
 - How do I do a **legal review for my app** before launch? Is my app ready to launch?
