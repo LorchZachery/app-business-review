@@ -194,7 +194,12 @@ SDKS = [
     (["reactnativehealth", "healthkit", "healthconnect", "=health"], "Health data access", "(on device)", "health", "Health data: Apple 5.1.3, Play Health apps policy, US state health-privacy laws."),
 ]
 DATA_OVERRIDE = {"ElevenLabs": ["audio", "user_content"], "Deepgram": ["audio"], "AssemblyAI": ["audio"]}
-NOT_SDKS = {("npm", "groq")}  # Sanity's GROQ query package, not the Groq API (that is groq-sdk on npm)
+NOT_SDKS = {("npm", "groq"),  # Sanity's GROQ query package, not the Groq API (that is groq-sdk on npm)
+            ("npm", "@braintree/sanitize-url")}  # URL sanitizer used by many libraries, not Braintree payments
+# Tests, stories and codemods are not shipped: skip them for launch-hygiene leads.
+NOT_SHIPPED = re.compile(r"(^|/)(__tests__|__mocks__|__e2e__|tests?|spec|e2e|fixtures?|storybook|stories|\.jscodeshift|\.storybook)(/|$)"
+                         r"|\.(test|spec|stories|e2e)\.[a-z]+$|_test\.go$|(^|/)[^/]*(license|licence|notice|ofl)[^/]*\.(txt|md)$", re.I)
+SEED_NAME = re.compile(r"(^|[^a-z])seed(s|ing|er|ers)?([^a-z]|$)|(^|[a-z])Seed(s|ing|er|ers)?([^a-z]|$)")
 
 # Permission key words (iOS usage keys, Expo plugin options) -> data type
 KEY_DATA = [("camera", "photos_videos"), ("photo", "photos_videos"), ("microphone", "audio"),
@@ -393,12 +398,37 @@ DEP_FILES = [
 ]
 
 
+WORD_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
+
+
+def word_starts(name):
+    """Offsets in norm(name) where a word begins (after punctuation or a camelCase hump)."""
+    starts, pos = set(), 0
+    for chunk in re.split(r"[^A-Za-z0-9]+", name):
+        for w in WORD_RE.findall(chunk):
+            starts.add(pos)
+            pos += len(w)
+    return starts
+
+
 def match_sdk(dep_name):
+    """Patterns must start on a word boundary: 'react-remove-scroll-bar' is not Rollbar."""
     n = norm(dep_name)
+    starts = None
     for patterns, name, vendor, cat, note in SDKS:
         for p in patterns:
-            if (p[1:] == n) if p.startswith("=") else (p in n):
-                return name, vendor, cat, note
+            if p.startswith("="):
+                if p[1:] == n:
+                    return name, vendor, cat, note
+                continue
+            i = n.find(p)
+            if i < 0:
+                continue
+            starts = word_starts(dep_name) if starts is None else starts
+            while i >= 0:
+                if i in starts:
+                    return name, vendor, cat, note
+                i = n.find(p, i + 1)
     return None
 
 
@@ -505,7 +535,8 @@ def scan(root, deps_only=False):
             res["platforms"].append("ios")
         if name == "AndroidManifest.xml" or ext == ".kt":
             res["platforms"].append("android")
-        if re.search(r"seed", name, re.I) and ext in CODE_EXT | {".json", ".csv", ".yaml", ".yml"}:
+        shipped = not NOT_SHIPPED.search(rel.replace(os.sep, "/"))
+        if shipped and SEED_NAME.search(name) and ext in CODE_EXT | {".json", ".csv", ".yaml", ".yml"}:
             res["hygiene"]["seed_files"].append(rel)
         # dependencies
         for test, eco, parser in DEP_FILES:
@@ -541,7 +572,13 @@ def scan(root, deps_only=False):
             except (ValueError, AttributeError) as e:  # also i18n files that happen to be named app.json
                 res["notes"].append("could not parse %s: %s" % (rel, e))
         if name in ("app.config.js", "app.config.ts"):
-            res["notes"].append(rel + " is dynamic config: read it by hand for infoPlist, permissions and privacyManifests.")
+            res["notes"].append(rel + " is dynamic config: read it by hand for infoPlist, permissions and privacyManifests"
+                                " (usage strings below were read from it best-effort).")
+            js = read(full) or ""
+            for m in re.finditer(r"""\b['"]?(NS\w+UsageDescription)['"]?\s*:\s*(['"`])((?:(?!\2).)*)\2""", js, re.S):
+                k, v = m.group(1), m.group(3)
+                res["ios_usage_strings"].append({"key": k, "text": v, "file": "%s:%d" % (rel, line_of(js, m.start())),
+                                                 "vague": vague(v), "data": data_for_key(k)})
         if name in LOCKFILES or (ext not in CODE_EXT and ext not in CONFIG_EXT):
             continue
         text = read(full)
@@ -578,14 +615,14 @@ def scan(root, deps_only=False):
                     if len(res["signals"][sig]) < 5 and ev not in res["signals"][sig]:
                         res["signals"][sig].append(ev)
         for key, pat in HYGIENE.items():
-            for m in re.finditer(pat, text, re.I):
+            for m in (re.finditer(pat, text, re.I) if shipped else ()):
                 if len(res["hygiene"][key]) < 10:
                     res["hygiene"][key].append("%s:%d %s" % (rel, line_of(text, m.start()), m.group(0)[:60]))
         if name.endswith(".md") and not re.search(r"privacy|terms|policy|legal", name, re.I):
             continue  # docs: skip URL/email harvesting except legal pages
         for m in URL_RE.finditer(text):
             url = m.group(0).rstrip(".,;")
-            if url.startswith("http://") and not NOT_HOSTS.match(url) and len(res["hygiene"]["cleartext_http"]) < 10:
+            if shipped and url.startswith("http://") and not NOT_HOSTS.match(url) and len(res["hygiene"]["cleartext_http"]) < 10:
                 res["hygiene"]["cleartext_http"].append("%s:%d %s" % (rel, line_of(text, m.start()), url))
             if PAGE_WORDS.search(url.split("//", 1)[-1]) and url not in res["public_page_urls"]:
                 res["public_page_urls"].append(url)
