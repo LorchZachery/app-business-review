@@ -97,6 +97,21 @@ This uses the open [skills CLI](https://github.com/vercel-labs/skills), which in
 
 As of December 2026, skills in ChatGPT are available on Business, Enterprise, Healthcare and Edu workspaces, and an admin may need to allow skill uploads. Check OpenAI's help article "Skills in ChatGPT" for your plan.
 
+### Remote MCP server: ChatGPT, Claude and other apps, nothing to install
+
+The same scripts also run as a free remote MCP server. No account, no sign-in:
+
+```text
+https://appreview-mcp.lorchlabs.com/mcp
+```
+
+- **ChatGPT**: open **Plugins**, choose **+**, then **Add custom MCP server**, paste the URL and pick **No authentication**.
+- **Claude**: **Customize > Connectors > Add custom connector**, paste the URL, choose **No sign-in**.
+- **Claude Code**: `claude mcp add --transport http app-business-review https://appreview-mcp.lorchlabs.com/mcp`
+- **Codex**: `codex mcp add app-business-review --url https://appreview-mcp.lorchlabs.com/mcp`
+
+Files are processed in memory and deleted when the tool finishes. Setup for VS Code, Cursor and other clients: [lorchlabs.com/mcp](https://lorchlabs.com/mcp).
+
 ### Manual install (any agent)
 
 Copy the `skills/app-business-review` folder into your agent's skills folder, for example `~/.claude/skills/` for Claude Code. Other agents use their own folder; check their docs.
