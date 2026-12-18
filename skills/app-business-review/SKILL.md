@@ -4,7 +4,7 @@ description: "Pre-launch business review and mobile app launch checklist for an 
 license: MIT
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.2"
+  version: "1.0.3"
   homepage: https://github.com/LorchZachery/app-business-review
 ---
 
