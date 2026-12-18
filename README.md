@@ -4,6 +4,14 @@
 
 **[App launch checklist guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/app-business-review)**
 
+**Quick install** for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents:
+
+```bash
+npx skills add LorchZachery/app-business-review
+```
+
+The Claude Code plugin, Claude.ai and ChatGPT steps are under [Install](#install).
+
 ## Questions it answers
 
 - How do I do a **legal review for my app** before launch? Is my app ready to launch?
@@ -61,20 +69,20 @@ And from `cost_model.py` with the example usage file:
 
 ## Install
 
-### Claude Code
-
-```
-/plugin marketplace add LorchZachery/app-business-review
-/plugin install app-business-review@app-business-review
-```
-
-### Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
+### Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
 
 ```
 npx skills add LorchZachery/app-business-review
 ```
 
 This uses the open [skills CLI](https://github.com/vercel-labs/skills), which installs into the right folder for the agents it finds.
+
+### Claude Code plugin
+
+```
+/plugin marketplace add LorchZachery/app-business-review
+/plugin install app-business-review@app-business-review
+```
 
 ### Claude.ai
 
