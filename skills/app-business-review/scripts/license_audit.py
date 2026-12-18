@@ -216,7 +216,7 @@ def render(res):
     if res["notes"]:
         lines += ["", "## Notes", ""] + ["- " + n for n in res["notes"]]
     if not res["checked"]:
-        lines += ["", "No license data found. Install dependencies (npm install / pip install / pod install) and re-run."]
+        lines += ["", "No license data found. Install the project's dependencies with its package manager (npm, pip or CocoaPods) and re-run."]
     lines += ["", "Also check: an in-app open-source notices/acknowledgements screen (most licenses require attribution)."]
     return "\n".join(lines) + "\n"
 
