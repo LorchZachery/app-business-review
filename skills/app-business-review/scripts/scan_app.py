@@ -345,7 +345,8 @@ def deps_package_resolved(text):
 
 
 def deps_gradle(text):
-    out = [(g + ":" + a, v or "", False) for g, a, v in re.findall(r"""["']([\w.\-]+):([\w.\-]+)(?::([^"'\s$]+))?["']""", text)]
+    out = [(g + ":" + a, "" if not v or "$" in v else v, False)
+           for g, a, v in re.findall(r"""["']([\w.\-]+):([\w.\-]+)(?::([^"'\s]+))?["']""", text)]
     out += [(g + ":" + a, "", False) for g, a in re.findall(r'module\s*=\s*"([\w.\-]+):([\w.\-]+)"', text)]
     out += [(g + ":" + a, "", False) for g, a in re.findall(r'group\s*=\s*"([\w.\-]+)"\s*,\s*name\s*=\s*"([\w.\-]+)"', text)]
     return out
@@ -621,12 +622,12 @@ def scan(root, deps_only=False):
         if name.endswith(".md") and not re.search(r"privacy|terms|policy|legal", name, re.I):
             continue  # docs: skip URL/email harvesting except legal pages
         for m in URL_RE.finditer(text):
-            url = m.group(0).rstrip(".,;")
+            url = redact_url(m.group(0).rstrip(".,;"))
             if shipped and url.startswith("http://") and not NOT_HOSTS.match(url) and len(res["hygiene"]["cleartext_http"]) < 10:
                 res["hygiene"]["cleartext_http"].append("%s:%d %s" % (rel, line_of(text, m.start()), url))
             if PAGE_WORDS.search(url.split("//", 1)[-1]) and url not in res["public_page_urls"]:
                 res["public_page_urls"].append(url)
-            host = url.split("//", 1)[-1].split("/", 1)[0].lower()
+            host = url.split("//", 1)[-1].split("/", 1)[0].split("@")[-1].lower()
             if host.startswith(("api.", "api2.", "us.i.", "eu.i.", "generativelanguage.")) and match_sdk(host) and ext in CODE_EXT:
                 deps.setdefault(("api-call", host), {"ecosystem": "api-call", "name": host, "version": "", "dev": False,
                                                      "file": "%s:%d" % (rel, line_of(text, m.start()))})
@@ -639,10 +640,26 @@ def scan(root, deps_only=False):
                 continue
             seen_emails.add(addr)
             if domain in FREE_MAIL and len(res["hygiene"]["free_mail_contacts"]) < 10:  # SQL dumps hold users' emails
-                res["hygiene"]["free_mail_contacts"].append("%s:%d %s" % (rel, line_of(text, m.start()), addr))
+                res["hygiene"]["free_mail_contacts"].append("%s:%d %s" % (rel, line_of(text, m.start()), mask_email(addr)))
     res["dependencies"] = sorted(deps.values(), key=lambda d: (d["ecosystem"], d["name"]))
     finish(res)
     return res
+
+
+SECRET_QUERY = re.compile(r"(?i)([?&](?:[\w.\-]*(?:token|key|secret|password|passwd|pwd|sig|signature|auth|"
+                          r"session|credential|code)[\w.\-]*)=)[^&#\s\"'<>]*")
+
+
+def redact_url(url):
+    """Never print credentials found in a URL: user:password@ and secret-looking query values are masked."""
+    url = re.sub(r"^([a-z][\w+.\-]*://)[^/@\s]+@", r"\1***@", url, flags=re.I)
+    return SECRET_QUERY.sub(r"\1***", url)
+
+
+def mask_email(addr):
+    """jane.doe@gmail.com -> j***@gmail.com (enough to find it, without printing someone's address)."""
+    local, _, domain = addr.partition("@")
+    return (local[:1] + "***@" + domain) if local else addr
 
 
 def finish(res):
@@ -779,4 +796,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

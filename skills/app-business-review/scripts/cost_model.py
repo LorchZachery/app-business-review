@@ -48,6 +48,8 @@ def load(path):
     if not isinstance(cfg, dict) or not isinstance(cfg.get("services"), list) or not cfg["services"]:
         fail("usage file needs a non-empty 'services' list")
     for i, s in enumerate(cfg["services"]):
+        if not isinstance(s, dict):
+            fail("service #%d must be an object like {\"name\": ..., \"unit_price\": ...}" % (i + 1))
         if not s.get("name"):
             fail("service #%d has no name" % (i + 1))
         for k in ("unit_price", "per_user", "free_units"):
@@ -146,4 +148,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

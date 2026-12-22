@@ -58,7 +58,7 @@ def top_level(s, op):
 
 
 def classify(lic):
-    s = (lic or "").strip().upper()
+    s = (license_text(lic) or "").strip().upper()
     if not s or s in ("UNKNOWN", "NONE", "NOASSERTION"):
         return "medium", "No license found: you have no right to use it until you know the terms."
     # OR: you may pick the friendliest option; AND: every part applies, so the strictest counts
@@ -78,10 +78,20 @@ def classify(lic):
     return "low", "Uncommon license: read it."
 
 
+def license_text(lic):
+    """A license value as one SPDX-like string: lists (["MIT", "Apache-2.0"]) and {"type": ...} objects too."""
+    if isinstance(lic, dict):
+        lic = lic.get("type") or lic.get("name")
+    if isinstance(lic, (list, tuple)):
+        parts = [license_text(x) for x in lic]
+        lic = " OR ".join(p for p in parts if p) or None
+    return None if lic is None else str(lic)
+
+
 def license_field(meta):
     lic = meta.get("license")
-    if isinstance(lic, dict):
-        lic = lic.get("type")
+    if isinstance(lic, (dict, list)):
+        lic = license_text(lic)
     if not lic and isinstance(meta.get("licenses"), list):
         lic = " OR ".join(str(x.get("type", x)) if isinstance(x, dict) else str(x) for x in meta["licenses"])
     return lic
@@ -231,4 +241,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

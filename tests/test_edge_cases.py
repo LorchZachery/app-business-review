@@ -354,5 +354,40 @@ class SecondReview(TempRepo):
         self.assertEqual(set(scan_app.DATA_TYPES), set(privacy_sync.POLICY_WORDS))
 
 
+class KitReview(TempRepo):
+    """Kit ponytail review and audit, 2026-12-21."""
+
+    def test_22_gradle_version_variable(self):
+        deps = scan_app.deps_gradle('implementation "com.google.android.gms:play-services-ads:$adsVersion"\n'
+                                    "implementation 'com.facebook.android:audience-network-sdk:${fb}'\n")
+        names = {d[0]: d[1] for d in deps}
+        self.assertEqual(names.get("com.google.android.gms:play-services-ads"), "")
+        self.assertIn("com.facebook.android:audience-network-sdk", names)
+
+    def test_23_urls_and_emails_redacted(self):
+        self.assertEqual(scan_app.redact_url("https://bob:hunter2@api.example.com/v1?token=abc&page=2"),
+                         "https://***@api.example.com/v1?token=***&page=2")
+        self.assertEqual(scan_app.mask_email("jane.doe@gmail.com"), "j***@gmail.com")
+        repo = self.tree({"src/api.js": 'fetch("http://u:p4ss@api.stripe.com/x?api_key=sk_live_123")\n',
+                          "db/seed.sql": "INSERT INTO users VALUES ('jane.doe@gmail.com');\n"})
+        out = json.dumps(scan_app.scan(repo))
+        for secret in ("p4ss", "sk_live_123", "jane.doe@gmail.com"):
+            self.assertNotIn(secret, out)
+
+    def test_24_license_list_does_not_crash(self):
+        self.assertEqual(license_audit.classify(["MIT", "Apache-2.0"])[0], license_audit.classify("MIT")[0])
+        self.assertEqual(license_audit.license_field({"license": ["MIT", {"type": "ISC"}]}), "MIT OR ISC")
+
+    def test_45_pdf_policy_is_refused(self):
+        repo = self.tree({"policy.pdf": b"%PDF-1.7 binary"})
+        with self.assertRaises(SystemExit):
+            privacy_sync.load_policy([os.path.join(repo, "policy.pdf")])
+
+    def test_cost_service_not_an_object(self):
+        path = os.path.join(self.tree({"u.json": json.dumps({"services": ["db"]})}), "u.json")
+        with self.assertRaises(SystemExit):
+            cost_model.load(path)
+
+
 if __name__ == "__main__":
     unittest.main()
