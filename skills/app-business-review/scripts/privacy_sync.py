@@ -106,6 +106,11 @@ def load_policy(paths):
     texts = []
     for p in paths:
         if os.path.isfile(p):
+            with open(p, "rb") as fh:
+                head = fh.read(2048)
+            if head.startswith(b"%PDF") or b"\0" in head or p.lower().endswith((".pdf", ".docx", ".doc", ".pages")):
+                raise SystemExit("error: %s is not a text file; save the policy as .txt, .md or .html "
+                                 "(or paste its text) and try again" % p)
             files = [p]
         elif os.path.isdir(p):
             files = [os.path.join(d, f) for d, _, fs in os.walk(p) for f in sorted(fs)
@@ -293,4 +298,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
