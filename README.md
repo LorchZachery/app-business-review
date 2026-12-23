@@ -4,6 +4,8 @@
 
 **[App launch checklist guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/app-business-review)**
 
+> **Part of the [Business Compliance Kit](https://github.com/LorchZachery/business-compliance-kit).** This skill also ships in the free kit with seven other small-business compliance skills: 1099 contractor sorting, AI hiring notices, California's right to a human, app store age laws, Android developer verification, California SaaS sales tax and debt collector call rules. Install all eight with `npx skills add LorchZachery/business-compliance-kit`, or connect ChatGPT and other MCP clients to `https://compliance-mcp.lorchlabs.com/mcp`. [Kit guide on lorchlabs.com](https://lorchlabs.com/skills/business-compliance-kit).
+
 **Quick install** for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents:
 
 ```bash
